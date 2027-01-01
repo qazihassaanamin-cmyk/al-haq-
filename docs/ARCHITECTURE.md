@@ -1,0 +1,17 @@
+# Design decision
+
+Use one browser bundle, a shared state transition module and two adapters. The independent demonstration uses fictional browser state. Live requests go through a same-origin Vercel endpoint with Supabase email verification and a PostgreSQL transaction. Server reads determine role, membership and allowed fields. Protect the private schema from browser SQL roles. No Vercel function writes to a local disk. Avoid a parallel rewrite of the existing lightweight HTML implementation into a UI framework. Use Vite for assets and modules.
+
+The principal migration risks are incorrect confirmation for offers, duplicate final reservations, token leakage and copying the prototype database. Start with an empty database, reject old keys and import no records. Make story revisions explicit and keep a signed-in member's conversation scoped to its participants.
+
+## Files and contract
+
+Vite builds plain ES modules. src/main.js renders hash routes with escaped text and controls. src/model.js owns commands, consent, transitions, role checks, expiry, and projection. src/demo.js loads synthetic examples only. API code does not import fixtures. Tests exercise both adapters. api/board.js authenticates live requests using the Supabase Auth API and routes to api-store.js via postgres.js.
+
+POST /api/board accepts JSON. otp takes email and optional invite. verify takes email and token. The response gives a short-lived access token. Subsequent requests use Authorization Bearer. join consumes a one-time invitation for a verified user, read returns a scoped snapshot, assist sends a confirmed and locally checked draft to the configured model. Other operations use a unique key per user intent. A repeated key for a domain command returns the existing state. Staff invitation secrets are only shown at creation. Lost responses require checking membership before issuing another invitation.
+
+Circle → accounts → members. A member owns posts with contribution lines. Holds reference one line, identify both participants and serve as conversation IDs. Messages reference the hold. Reports, notifications, receipts and immutable event records are stored separately. Member documents contain private availability, block and saved lists. db/001.sql includes generated foreign keys and scoped policies. The narrow API uses a per-circle FOR UPDATE lock, loads one circle, applies expiry and one change, and writes changed rows in a transaction. This small-circle design serializes writers and paginates only on screen. Replace the full snapshot with indexed subset queries before scale.
+
+Draft → submitted → clarification and resubmission or approval → paused, fulfilled or closed. A revised post has no reservations and must be reviewed again. Material edits to a listed post require closing and posting afresh. Expiry runs on access. A hold reserves capacity for 72 hours, changes to arranged, then delivered by the giver and confirmed by the receiver. Delivered and disputed units do not expire automatically. Partial confirmation stores the remainder and releases it. Full confirmation fulfills the case. Staff can release a dispute with a reason but cannot manufacture confirmation. Available equals target minus active pledged, pending receipt and confirmed. A closed case cannot be reserved.
+
+New deployments do not import the SQLite snapshot. For a new version make a copy of staging, test additive migrations, back up first and retain a compatible client for rollback.
