@@ -18,7 +18,7 @@ npm run build
 if [ -n "${ECJ:-}" ];then
  java -jar "$ECJ" -1.8 -proc:none -classpath "$jar" -d "$tmp/classes" android/MainActivity.java
 else
- javac -source 8 -target 8 -bootclasspath "$jar" -d "$tmp/classes" android/MainActivity.java
+ javac -source 8 -target 8 -classpath "$jar" -d "$tmp/classes" android/MainActivity.java
 fi
 "$bt/d8" --min-api 26 --lib "$jar" --output "$tmp" "$tmp/classes/com/tavryc/alhaq/"*.class
 (cd "$tmp" && zip -q raw.apk classes.dex)
