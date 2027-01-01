@@ -1,1 +1,12 @@
-{"name":"Al Haq | الحق","short_name":"Al Haq","start_url":"/","display":"standalone","background_color":"#F7F5EF","theme_color":"#175B45","icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "Al Haq | الحق",
+  "short_name": "Al Haq",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5EF",
+  "theme_color": "#175B45",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
