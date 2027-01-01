@@ -112,3 +112,56 @@ test("Groq explicit consent, sanitized description only, no invented amounts", a
   lines[0] = { qty: 900, cat: "money", unit: "PKR", label: "Fee", minutes: 0 };
   await assert.rejects(draftParts(a, env, stub));
 });
+test("clarification stays private until resubmission and approval", () => {
+  const d = seed(),
+    post = d.posts.at(-1).id;
+  command(d, "staff", "clarify", { post, reason: "When are you available?" });
+  assert(!project(d, "a").posts.some((p) => p.id === post));
+  command(d, "b", "revise", {
+    post,
+    kind: "ask",
+    title: "Study partner",
+    body: "Sunday",
+    consent: true,
+    town: "Khushab",
+    lines: [
+      { qty: 1, cat: "time", unit: "hours", minutes: 60, label: "Study" },
+    ],
+  });
+  assert.equal(d.posts.at(-1).state, "submitted");
+  command(d, "staff", "approved", { post, reason: "Reviewed" });
+  assert(project(d, "a").posts.some((p) => p.id === post));
+});
+test("block prevents further contact and dispute mediation never confirms units", () => {
+  const d = seed(),
+    hold = d.holds[0].id;
+  command(d, "a", "block", { hold });
+  assert.throws(() => command(d, "b", "message", { hold, text: "Sunday" }));
+  command(d, "a", "disputed", { hold, reason: "Missed meeting" });
+  assert.throws(() => command(d, "staff", "confirmed", { hold, qty: 1 }));
+  command(d, "staff", "mediate", { hold, reason: "Released by agreement" });
+  assert.equal(d.holds[0].state, "released");
+});
+test("Groq rejects bad JSON, missing keys, sensitive input and provider outages", async () => {
+  const env = { GROQ_API_KEY: "test", ENABLE_AI: "true" };
+  const a = { body: "Books", kind: "ask", consent: true };
+  let count = 0;
+  const failed = async () => {
+    count++;
+    return { ok: false };
+  };
+  await assert.rejects(draftParts(a, { ENABLE_AI: "true" }, failed), /aiOff/);
+  await assert.rejects(
+    draftParts({ ...a, body: "0300-1234567" }, env, failed),
+    /privacy/,
+  );
+  assert.equal(count, 0);
+  await assert.rejects(draftParts(a, env, failed), /aiFailed/);
+  await assert.rejects(
+    draftParts(a, env, async () => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: "bad" } }] }),
+    })),
+    /aiFailed/,
+  );
+});
