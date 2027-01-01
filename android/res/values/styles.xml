@@ -1,0 +1,5 @@
+<resources><style name="Pilot" parent="android:style/Theme.Material.Light.NoActionBar">
+<item name="android:windowBackground">#F7F5EF</item>
+<item name="android:statusBarColor">#175B45</item>
+<item name="android:navigationBarColor">#175B45</item>
+</style></resources>
